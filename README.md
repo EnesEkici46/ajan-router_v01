@@ -1,5 +1,11 @@
 # Ajan Router
 
+Claude Code ve Codex'i tek panelden yöneten Windows uygulaması. Mesajına bakıp işi uygun ajana verir; büyük işlerde ikisini ekip olarak çalıştırır.
+
+![Ajan Router ekranı](docs/ekran.png)
+
+*Görüntü örnek verilerle çekilmiştir.*
+
 Windows uygulaması: masaüstündeki **Ajan Router** kısayolu ya da **AjanRouter.exe**. Kendi penceresinde Claude Code ve Codex için görev paneli açılır.
 
 ## Nasıl çalışır
