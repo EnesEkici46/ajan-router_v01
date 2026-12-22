@@ -71,5 +71,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 ## Testler
 `npm test --prefix panel` (sunucu), `node panel/orkestra-deneme.mjs` (sahte ajanlarla akış), `node panel/arayuz-deneme.mjs` (Edge ile arayüz).
 
+## İletişim
+ekicitech404@gmail.com
+
 ## Lisans
 [MIT](LICENSE)
