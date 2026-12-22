@@ -1,4 +1,4 @@
-# Ajan Router
+# <img src="panel/public/ikon.png" alt="" width="48" align="top"> Ajan Router
 
 Claude Code ve Codex'i tek panelden yöneten Windows uygulaması. Mesajına bakıp işi uygun ajana verir; büyük işlerde ikisini ekip olarak çalıştırır.
 
