@@ -28,10 +28,45 @@ Node.js, giriş yapılmış Claude Code ve Codex, Windows'un WebView2 bileşeni 
 
 Uygulama `panel\` klasöründeki yerel sunucuyu (yalnız 127.0.0.1) başlatır ve pencere kapanınca terminallerle birlikte kapatır. Bu yüzden exe, `panel\` klasörüyle aynı yerde durmalı. Sohbet geçmişi yalnız bu bilgisayarda tutulur (`%LOCALAPPDATA%\AjanRouter\gecmis.json`).
 
-## Yeniden derleme
-1. `panel` klasöründe `npm install`.
-2. NuGet `Microsoft.Web.WebView2` paketinden `Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.Wpf.dll` (lib\net462) ve `WebView2Loader.dll` (runtimes\win-x64\native) dosyalarını `lib\` klasörüne koy.
-3. Windows PowerShell'de `build.ps1` (ikon: `assets\ikon-v2.ico`). Deneme: `AjanRouter.exe --self-test`.
+## Kurulum
+Hazır `.exe` yok; uygulamayı bilgisayarında bir kez derlemen gerekir (Windows 10/11, 64 bit).
+
+**1. Gerekli programlar.** [Node.js](https://nodejs.org) (LTS) ve [Git](https://git-scm.com/download/win) kur. Sonra PowerShell'de Claude Code ve Codex'i kurup ikisine de giriş yap:
+
+```powershell
+irm https://claude.ai/install.ps1 | iex
+npm install -g @openai/codex
+claude   # ilk açılışta giriş yap, sonra /exit
+codex    # ilk açılışta giriş yap, sonra çık
+```
+
+**2. Projeyi indir** ve paketleri kur:
+
+```powershell
+git clone https://github.com/EnesEkici46/ajan-router_v01.git
+cd ajan-router_v01
+npm install --prefix panel
+```
+
+**3. WebView2 dosyalarını** `lib\` klasörüne al:
+
+```powershell
+$v = '1.0.4402.50'
+Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$v/microsoft.web.webview2.$v.nupkg" -OutFile webview2.zip
+Expand-Archive webview2.zip webview2
+New-Item -ItemType Directory lib -Force | Out-Null
+Copy-Item webview2\lib\net462\Microsoft.Web.WebView2.Core.dll, webview2\lib\net462\Microsoft.Web.WebView2.Wpf.dll, webview2\runtimes\win-x64\native\WebView2Loader.dll lib
+Remove-Item webview2, webview2.zip -Recurse
+```
+
+**4. Derle ve aç:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+.\AjanRouter.exe
+```
+
+`AjanRouter.exe`, `panel\` klasörüyle aynı yerde kalmalı. Masaüstünden açmak istersen exe'ye sağ tıklayıp bir kısayol oluştur. Sorun çıkarsa `.\AjanRouter.exe --self-test` ile dene.
 
 ## Testler
 `npm test --prefix panel` (sunucu), `node panel/orkestra-deneme.mjs` (sahte ajanlarla akış), `node panel/arayuz-deneme.mjs` (Edge ile arayüz).
