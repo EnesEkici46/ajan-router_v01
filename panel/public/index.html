@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ajan Router</title>
+<link rel="icon" href="/ikon.png">
+<link rel="stylesheet" href="/xterm.css">
+<style>
+  * { box-sizing: border-box; }
+  :root { --line: #2c2c2c; --soft: #8f8f8b; --panel: #101010; --raised: #262626; --ok: #3fc46b; --warn: #e0a84a; }
+  body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: clamp(160px, 16vw, 220px) minmax(0, 1fr) clamp(220px, 22vw, 290px); background: #191919; color: #e8e8e6; font: 14px "Segoe UI", sans-serif; }
+  aside { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow: auto; }
+  #left { border-right: 1px solid var(--line); background: #151515; }
+  #right { border-left: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 15px; }
+  h3 { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--soft); }
+  button, select, input, textarea { font: inherit; color: inherit; background: var(--raised); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: #333; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid #6ea8fe; outline-offset: 1px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  #tasks button { width: 100%; margin-bottom: 2px; text-align: left; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tasks button[aria-current="true"] { background: var(--raised); }
+  .soft { color: var(--soft); font-size: 12px; }
+  #center { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  #title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+  #chat { flex: 1; min-height: 0; min-height: 70px; overflow: auto; padding: 12px 16px; }
+  .message { margin: 0 0 12px auto; width: fit-content; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .note { margin: 0 auto 12px 0; background: none; padding: 0; color: var(--soft); font-size: 13px; }
+  #composer { display: flex; gap: 8px; padding: 0 16px 10px; align-items: flex-end; }
+  #composer select, #composer button { white-space: nowrap; }
+  textarea { flex: 1; min-width: 0; resize: none; height: 58px; }
+  #terminals { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 10px 8px; }
+  #terminals { padding-top: 10px; }
+  [hidden] { display: none !important; }
+  nav { display: flex; flex-direction: column; gap: 2px; }
+  nav .view { text-align: left; background: none; display: flex; justify-content: space-between; align-items: center; }
+  nav .view[aria-current="true"] { background: var(--raised); font-weight: 600; }
+  #dots i { display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 50%; background: #555; }
+  #dots i.on { background: var(--ok); }
+  .message.agent { margin: 0 auto 12px 0; max-width: 94%; background: #1f1f1f; border: 1px solid var(--line); }
+  .message.agent strong { display: block; margin-bottom: 4px; font-size: 12px; color: #b9c7ff; }
+  .message.warn { color: var(--warn); }
+  .plan { margin: 0 auto 12px 0; max-width: 94%; padding: 10px 12px; border: 1px solid var(--ok); border-radius: 12px; }
+  .plan .item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .plan .why { grid-column: 1 / -1; color: var(--soft); font-size: 12px; }
+  .plan .item details { grid-column: 1 / -1; min-width: 0; }
+  .plan .stat { white-space: pre-wrap; }
+  .plan pre { max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; background: var(--panel); border-radius: 8px; font: 12px 'Cascadia Mono', Consolas, monospace; }
+  .plan pre .add { color: var(--ok); }
+  .plan pre .del { color: #ef6a6a; }
+  .plan input { padding: 0; }
+  #project { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  #recent { width: 100%; }
+  #attached { padding: 0 16px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  .thumbs figure { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .thumbs img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .thumbs button { font-size: 12px; padding: 2px 8px; }
+  .message .thumbs { margin: 8px 0 0; }
+  .message code { font: 12px 'Cascadia Mono', Consolas, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+  #center.dragging { outline: 2px dashed var(--ok); outline-offset: -8px; }
+  .working { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 12px; }
+  .working i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.2s ease-in-out infinite; }
+  .working .time { color: var(--soft); font-variant-numeric: tabular-nums; }
+  .working .last { flex-basis: 100%; color: var(--soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .working i { animation: none; } }
+  #more { position: relative; }
+  #plus { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; }
+  #more svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; width: 330px; max-height: min(360px, 60vh); overflow: auto; padding: 6px; background: #2b2b2b; border: 1px solid #3a3a3a; border-radius: 12px; }
+  #menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; background: none; text-align: left; white-space: pre-wrap; }
+  #menu button:hover, #menu button:focus-visible { background: #3a3a3a; }
+  #menu kbd { margin-left: auto; font: 12px "Segoe UI", sans-serif; color: var(--soft); }
+  #menu .heading { padding: 8px 10px 4px; font-size: 12px; color: var(--soft); }
+  .thumbs .chip { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+  .plan select.empty { border-color: var(--warn); }
+  .plan .actions { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+  h2 .tab { background: none; color: var(--soft); }
+  h2 .tab[aria-pressed="true"] { background: var(--raised); color: inherit; }
+  .message .go { display: block; margin-top: 6px; color: #e8e8e6; font-size: 12px; }
+  section { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  h2 { margin: 0; padding: 6px 10px; font-size: 13px; white-space: nowrap; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  h2 button { padding: 2px 8px; font-size: 12px; }
+  h2 > span:first-child { flex: none; }
+  h2 > span:last-child { min-width: 0; display: flex; align-items: center; justify-content: flex-end; }
+  h2 .state { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  h2 .restart { flex: none; }
+  .state { color: var(--soft); font-weight: 400; margin-right: 8px; font-size: 12px; }
+  .screen { flex: 1; min-height: 0; padding: 6px; overflow: hidden; }
+  #steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0; padding: 8px 10px 10px; list-style: none; border-top: 1px solid var(--line); }
+  #steps li { padding: 6px 8px; border-radius: 8px; background: var(--raised); font-size: 12px; text-align: center; }
+  #steps li.done { color: var(--ok); }
+  #steps li.active { background: var(--ok); color: #08210f; font-weight: 600; }
+  #path { width: 100%; font-size: 12px; }
+  .row { display: flex; gap: 6px; }
+  #stale { display: none; color: var(--warn); font-size: 13px; }
+  #stale button { display: block; margin-top: 6px; color: #e8e8e6; }
+  #files li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 12px; }
+  #files .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: rtl; text-align: left; }
+  .plus { color: var(--ok); }
+  .minus { color: #ef6a6a; margin-left: 6px; }
+  #problem { color: var(--warn); font-size: 13px; overflow-wrap: anywhere; }
+  /* yerleşim */
+  html { color-scheme: dark; scrollbar-color: #3a3a3a transparent; }
+  #right .row button { white-space: nowrap; }
+  :root { --side: 256px; --column: 780px; --gutter: max(20px, calc((100% - var(--column)) / 2)); }
+  body { grid-template-columns: var(--side) minmax(0, 1fr) var(--side); }
+  @media (max-width: 1100px) { :root { --side: 212px; } }
+  aside { padding: 0 14px 14px; }
+  aside > h1, aside > h3:first-child { min-height: 52px; display: flex; align-items: center; flex: none; margin: 0 -14px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  #right > h3:first-child { font-size: 15px; color: inherit; }
+  header { height: 52px; flex: none; padding: 0 20px; }
+  #chat { padding: 20px var(--gutter); }
+  #chat > .message.agent, #chat > .plan, #chat > .working { max-width: 100%; }
+  #chat > .plan { margin-right: 0; }
+  #chat .empty { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; }
+  #chat .empty strong { font-size: 22px; font-weight: 600; }
+  #chat .empty span { max-width: 46ch; color: var(--soft); line-height: 1.5; }
+  #composer { flex: none; flex-direction: column; align-items: stretch; gap: 8px; margin: 0 var(--gutter) 16px; padding: 10px; background: var(--raised); border: 1px solid #383838; border-radius: 16px; }
+  #composer:focus-within { border-color: #5a5a5a; }
+  #composer textarea { flex: none; width: 100%; height: 56px; padding: 4px 6px; background: none; border: 0; outline: none; }
+  #composer .bar { display: flex; align-items: center; gap: 8px; }
+  #composer .spacer { flex: 1; }
+  #composer .bar select, #composer .bar button { height: 36px; background: #333; }
+  #composer .bar button:hover:not(:disabled) { background: #404040; }
+  #composer #send { min-width: 104px; background: #e8e8e6; color: #161616; font-weight: 600; }
+  #composer #send:hover:not(:disabled) { background: #fff; }
+  #composer #menu button { height: auto; background: none; }
+  #composer #menu button:hover, #composer #menu button:focus-visible { background: #3a3a3a; }
+  #attached:empty { display: none; }
+  #attached { padding: 0; }
+  #terminals { padding: 10px; }
+  #steps { flex: none; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 var(--gutter) 14px; border: 0; }
+  #steps li { padding: 5px 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #right .row button { flex: 1; }
+  #path, #recent { height: 34px; }
+  .plan.long { border-color: var(--warn); }
+  .plan.long p { margin: 6px 0 0; color: var(--soft); line-height: 1.5; }
+  .meta { margin: -4px 0 14px; color: var(--soft); font-size: 12px; }
+  .meta .usage { margin-top: 6px; }
+  .steps-list { border: 1px solid var(--line); border-radius: 10px; }
+  .steps-list > summary { padding: 8px 12px; cursor: pointer; }
+  .step { border-top: 1px solid var(--line); }
+  .step > summary { padding: 7px 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step pre { margin: 0; padding: 4px 12px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px 'Cascadia Mono', Consolas, monospace; }
+  .files-list { margin-top: 8px; }
+  .files-list summary { cursor: pointer; }
+  .picks { max-height: 220px; overflow: auto; margin-top: 6px; }
+  .picks label { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+  .picks label span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  #agents { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+  #agents li { display: grid; gap: 2px; padding: 4px 0; }
+  #agents span { color: var(--soft); }
+  #agents li.ok span { color: var(--ok); }
+  #agents li.bad span { color: var(--warn); }
+  .plan .actions button { flex: none; white-space: nowrap; }
+  /* hizalar */
+  header { gap: 12px; padding: 0 var(--gutter); }
+  #title { flex: 1; min-width: 0; }
+  .head-actions { flex: none; display: flex; align-items: center; gap: 8px; max-width: 62%; white-space: nowrap; }
+  .head-actions button { flex: none; height: 32px; padding: 0 10px; }
+  #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #steps { padding: 10px var(--gutter) 0; gap: 5px; }
+  #chat { scrollbar-gutter: stable; padding-right: calc(var(--gutter) - var(--bar, 0px)); }
+  #new { flex: none; }
+  #tasks { flex: 1; min-height: 60px; overflow: auto; }
+  nav { flex: none; flex-direction: row; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+  nav .view { flex: 1; justify-content: center; gap: 4px; white-space: nowrap; padding: 6px; }
+  #dots i { display: none; }
+  #dots i.on { display: inline-block; }
+  .plan .item { align-items: center; }
+  .plan .item > label { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+  .plan .item > label input { width: 16px; height: 16px; margin: 0; }
+  .plan .item > label + details { padding-left: 24px; }
+  .plan .actions .soft, .plan.long p { color: #b4b4af; font-size: 13px; line-height: 1.4; }
+  .plan.files-list { margin-top: 0; padding: 8px 12px; }
+  .meta .usage { margin-top: 6px; }
+  .usage summary { cursor: pointer; }
+  .usage div { padding: 3px 0 0 14px; }
+  #menu kbd { white-space: nowrap; }
+  /* renkler: ikondan gelen çok hafif mor alt ton, tek vurgu turuncu; gradyan, parlama ve hap biçimi yok */
+  :root { --line: #2e2a35; --soft: #948ea0; --panel: #0f0d13; --raised: #25222c; --accent: #f26b2c; }
+  body { background: #18161d; }
+  #left { background: #141218; }
+  h1 { gap: 10px; } h1 img { border-radius: 6px; flex: none; }
+  :focus-visible { outline-color: #ff9a62; }
+  button { border-radius: 6px; }
+  button:hover:not(:disabled) { background: #302c38; }
+  .message.agent { background: #1d1a23; }
+  .message.agent strong { color: #d8d3e0; }
+  .plan { border-color: #3a3445; border-radius: 10px; }
+  #composer { background: #221f29; border-color: #35303f; border-radius: 12px; }
+  #composer:focus-within { border-color: #5a5266; }
+  #composer .bar select, #composer .bar button { background: #2c2833; }
+  #composer .bar button:hover:not(:disabled) { background: #37323f; }
+  #composer #send { background: var(--accent); color: #fff; }
+  #composer #send:hover:not(:disabled) { background: #ff7d40; }
+  #menu { background: #26222e; border-color: #35303f; }
+  #composer #menu button:hover, #composer #menu button:focus-visible { background: #332e3c; }
+  #tasks button[aria-current="true"], nav .view[aria-current="true"] { background: #25222c; }
+  /* aşamalar: hap düğmeler yerine altı çizili düz yazı */
+  #steps { gap: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+  #steps li { background: none; border-radius: 0; padding: 8px 4px 9px; color: var(--soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  #steps li.done { color: #cfc9d8; }
+  #steps li.done::before { content: '✓ '; color: var(--accent); }
+  #steps li.active { background: none; color: #fff; font-weight: 600; border-bottom-color: var(--accent); }
+  /* süren iş: yanıp sönen nokta yerine dönen ince halka (yalnız iş sürerken) */
+  .working i { background: none; border: 2px solid #3a3445; border-top-color: var(--accent); animation: spin .9s linear infinite; width: 12px; height: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .working i { animation: none; border-color: var(--accent); } }
+  /* terminaller: zemin temayla aynı, kaydırma çubuğu ince ve koyu */
+  section, .screen { background: #0f0d13; }
+  .xterm .scrollbar.vertical { width: 8px !important; }
+  .xterm .scrollbar .slider { background: rgba(150, 140, 170, .28) !important; border-radius: 4px; }
+  .xterm .scrollbar .slider:hover { background: rgba(150, 140, 170, .45) !important; }
+  h2 > span:first-child { min-width: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #search { width: 100%; height: 32px; font-size: 13px; }
+  #model { width: 100%; height: 34px; font-size: 12px; }
+  #tasks button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 10px 6px 12px; position: relative; }
+  #tasks button .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tasks button .when { font-size: 11px; color: var(--soft); }
+  #tasks button[aria-current="true"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--accent); }
+  #tasks .none { padding: 6px 10px; font-size: 12px; color: var(--soft); }
+  #busy { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cfc9d8; padding: 2px 4px; }
+  #busy button { height: 28px; padding: 0 10px; font-size: 12px; }
+  #chat .empty .removed { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 13px; color: var(--soft); }
+  #model-note { line-height: 1.4; }
+  /* widget'lar */
+  .codebox { position: relative; margin: 8px 0; }
+  .codebox pre { margin: 0; padding: 10px 12px; padding-right: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: auto; font: 12px 'Cascadia Mono', Consolas, monospace; white-space: pre; }
+  .codebox .copy { position: absolute; top: 6px; right: 6px; height: 26px; padding: 0 8px; font-size: 12px; }
+  .message.agent { position: relative; }
+  .message-copy { position: absolute; top: 6px; right: 6px; height: 24px; padding: 0 8px; font-size: 11px; opacity: 0; transition: opacity .15s; }
+  .message.agent:hover .message-copy, .message-copy:focus-visible { opacity: 1; }
+  .steps-list > summary { display: flex; align-items: center; gap: 10px; }
+  .mini { display: inline-flex; gap: 4px; margin-left: auto; }
+  .mini img { width: 42px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+  .file-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin-top: 8px; }
+  .file-card { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 6px 8px; align-items: center; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
+  .file-card img, .file-card .kind { grid-column: 1 / -1; width: 100%; height: 96px; object-fit: cover; border-radius: 6px; }
+  .file-card .kind { display: grid; place-items: center; background: var(--panel); color: var(--soft); font: 600 13px 'Cascadia Mono', Consolas, monospace; }
+  .file-card .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #d8d3e0; }
+  .file-card button { height: 26px; padding: 0 10px; font-size: 12px; }
+  #composer #send.stop { background: #3a3445; color: #fff; }
+  #down { position: absolute; left: 50%; transform: translateX(-50%); bottom: 150px; z-index: 4; height: 30px; padding: 0 12px; font-size: 12px; border: 1px solid var(--line); background: #25222c; }
+  #center { position: relative; }
+  .md-h { margin: 10px 0 4px; font-weight: 600; font-size: 15px; }
+  .md-list { margin: 4px 0; padding-left: 22px; white-space: normal; }
+  ul.md-list { list-style: disc; } ol.md-list { list-style: decimal; }
+  .md-list li { margin: 2px 0; }
+  .md-list li::marker { color: var(--accent); }
+  .file-card img[src*="/onizleme?"] { object-position: top left; background: #fff; }
+  .plan.retry { border-color: #3a3445; }
+  .plan.retry .actions { margin-top: 0; }
+  #where { margin-top: -6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<aside id="left">
+  <h1><img src="/ikon.png" alt="" width="22" height="22">Ajan Router</h1>
+  <button id="new">+ Yeni sohbet</button>
+  <h3>Sohbetler</h3>
+  <input id="search" type="search" placeholder="Sohbetlerde ara" aria-label="Sohbetlerde ara" spellcheck="false">
+  <ul id="tasks"></ul>
+  <nav aria-label="Görünüm">
+    <button type="button" class="view" data-view="chat" aria-current="true">Sohbet</button>
+    <button type="button" class="view" data-view="terminals" aria-current="false">Terminaller <span id="dots"><i data-dot="claude" title="Claude Code"></i><i data-dot="codex" title="Codex"></i></span></button>
+  </nav>
+</aside>
+<main id="center">
+  <header><span id="title">Yeni sohbet</span><span class="head-actions"><span id="status" class="soft"></span><button type="button" id="remove" hidden>Sohbeti sil</button><button type="button" id="cancel" hidden>Görevi durdur</button></span></header>
+  <ol id="steps">
+    <li data-phase="istisare">İstişare</li><li data-phase="dagilim">Dağılım</li><li data-phase="calisma">Çalışma</li><li data-phase="inceleme">İnceleme</li><li data-phase="duzeltme">Düzeltme</li><li data-phase="birlestirme">Ekleme</li>
+  </ol>
+  <div id="chat" class="chat-only" aria-live="polite"></div>
+  <button type="button" id="down" class="chat-only" hidden aria-label="En alta in">↓ En alta in</button>
+  <form id="composer" class="chat-only">
+    <div id="busy" hidden></div>
+    <div id="attached"></div>
+    <textarea id="input" aria-label="Görev metni" placeholder="Görevini yaz… (Enter gönderir, Shift+Enter alt satır)"></textarea>
+    <div class="bar">
+    <div id="more"><button type="button" id="plus" aria-label="Ekle" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><div id="menu" role="menu" hidden></div></div><input type="file" id="file" multiple hidden>
+    <span class="spacer"></span>
+    <select id="target" aria-label="Hedef terminal"><option value="auto">Otomatik</option><option value="team">Ekip (Claude + Codex)</option><option value="claude">Claude Code terminali</option><option value="codex">Codex terminali</option><option value="both">İki terminal</option></select>
+    <button id="send" disabled>Gönder</button>
+    </div>
+  </form>
+  <div id="terminals" hidden>
+    <section data-agent="claude"><h2><span>Claude <button type="button" class="tab" data-tab="flow" aria-pressed="true">Akış</button><button type="button" class="tab" data-tab="live" aria-pressed="false">Terminal</button></span><span><span class="state"></span><button type="button" class="restart" title="Terminali yeniden başlat">↻</button></span></h2><div class="screen flow"></div><div class="screen live" hidden></div></section>
+    <section data-agent="codex"><h2><span>Codex <button type="button" class="tab" data-tab="flow" aria-pressed="true">Akış</button><button type="button" class="tab" data-tab="live" aria-pressed="false">Terminal</button></span><span><span class="state"></span><button type="button" class="restart" title="Terminali yeniden başlat">↻</button></span></h2><div class="screen flow"></div><div class="screen live" hidden></div></section>
+  </div>
+</main>
+<aside id="right">
+  <h3>Proje</h3>
+  <div id="project"></div>
+  <div id="where" class="soft"></div>
+  <select id="recent" aria-label="Son kullanılan projeler" hidden></select>
+  <input id="path" aria-label="Proje klasörü yolu" spellcheck="false">
+  <div class="row"><button id="apply" type="button">Uygula</button><button id="pick" type="button">Seç…</button></div>
+  <div id="problem" role="alert"></div>
+  <div id="stale">Terminaller eski klasörde çalışıyor.<button type="button">İkisini yeni klasörde başlat</button></div>
+  <h3>Git dalı</h3>
+  <div id="branch">…</div>
+  <h3>Değişiklikler</h3>
+  <div id="summary"></div>
+  <ul id="files"></ul>
+  <h3>Claude modeli</h3>
+  <select id="model" aria-label="Claude modeli"><option value="">Otomatik</option><option value="sonnet">Hep Sonnet</option><option value="opus">Hep Opus</option></select>
+  <div class="soft" id="model-note">Otomatik: soruda ve küçük işte Sonnet, ekipte varsayılan model. Sonnet kotayı daha az harcar.</div>
+  <h3>Ajanlar</h3>
+  <ul id="agents"></ul>
+</aside>
+<script src="/xterm.js"></script>
+<script src="/fit.js"></script>
+<script src="/gsap.js"></script>
+<script src="/client.js"></script>
+</body>
+</html>
